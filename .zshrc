@@ -85,3 +85,4 @@ pokemon-colorscripts --no-title -s -r
 
 # Initialize Oh-My-Posh
 eval "$(oh-my-posh init zsh --config ~/.config/ohmyposh/viet.omp.json)"
+export PATH="$HOME/bin:$PATH"
