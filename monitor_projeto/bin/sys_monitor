@@ -1,0 +1,75 @@
+#!/bin/zsh
+
+typeset -A style
+style=(
+    header  "%F{blue}%B"
+    success "%F{green}"
+    danger  "%F{red}%B"
+    info    "%F{yellow}"
+    reset   "%b%f"
+)
+
+check_tools() {
+    local tools=(awk df free uptime)
+    for tool in $tools; do
+        if ! command -v $tool >/dev/null; then
+i            print -P "${style[danger]}Erro:${style[reset]} A ferramenta '$tool' não está instalada."
+            exit 1
+        fi
+    done
+}
+
+get_metrics() {
+    # Memória RAM (% usada)
+    RAM_USAGE=$(free -m | awk 'NR==2{printf "%.0f", $3*100/$2}')
+    
+    # Espaço em Disco da partição principal
+    DISK_USAGE=$(df -h / | awk 'NR==2{print $5}' | sed 's/%//')
+    
+    # Carga da CPU (último minuto)
+    CPU_LOAD=$(uptime | awk -F'load average:' '{print $2}' | cut -d, -f1 | xargs)
+}
+
+render_ui() {
+    get_metrics
+    clear
+    print -P "${style[header]}--- SYSTEM HEALTH DASHBOARD ---${style[reset]}"
+    print "Data: $(date +'%d/%m/%Y %H:%M:%S') | Utilizador: $USER"
+    print "------------------------------------------------"
+
+    if (( RAM_USAGE > 80 )); then
+        print -P "Memória RAM: ${style[danger]}${RAM_USAGE}% (Crítico)${style[reset]}"
+    else
+        print -P "Memória RAM: ${style[success]}${RAM_USAGE}% (Estável)${style[reset]}"
+    fi
+
+    if (( DISK_USAGE > 90 )); then
+        print -P "Uso de Disco: ${style[danger]}${DISK_USAGE}% (Quase Cheio)${style[reset]}"
+    else
+        print -P "Uso de Disco: ${style[success]}${DISK_USAGE}% (Saudável)${style[reset]}"
+    fi
+
+    print -P "Carga da CPU: ${style[info]}${CPU_LOAD}${style[reset]}"
+    print "------------------------------------------------"
+    print "Pressione [CTRL+C] para sair."
+}
+
+check_tools
+
+case "$1" in
+    --live)
+        while true; do
+            render_ui
+            sleep 2
+        done
+        ;;
+    --once)
+        render_ui
+        ;;
+    *)
+        print "Utilização: ./monitor.zsh [OPÇÃO]"
+        print "Opções:"
+        print "  --live   Inicia o monitoramento em tempo real"
+        print "  --once   Faz apenas uma leitura rápida"
+        ;;
+esac
